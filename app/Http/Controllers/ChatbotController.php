@@ -6,373 +6,455 @@ use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\User;
 use App\Models\BookSuggestion;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class ChatbotController extends Controller
 {
-    public function processMessage(Request $request)
+    public function chat(Request $request)
     {
-        $message = strtolower(trim($request->input('message')));
-        $user = Auth::user();
-        $role = $user->role;
-
-        // Détection d'intention commune
-        if ($this->containsKeywords($message, ['bonjour', 'salut', 'hello', 'hi'])) {
-            return $this->greetUser($user);
-        }
-
-        if ($this->containsKeywords($message, ['aide', 'help', 'commandes'])) {
-            return $this->showHelp($user);
-        }
-
-        // ========== ÉTUDIANT ==========
-        if ($role === 'student') {
-            return $this->handleStudentMessage($message, $user);
-        }
-
-        // ========== BIBLIOTHÉCAIRE ==========
-        if ($role === 'librarian') {
-            return $this->handleLibrarianMessage($message, $user);
-        }
-
-        // ========== ADMIN ==========
-        if ($role === 'admin') {
-            return $this->handleAdminMessage($message, $user);
-        }
-
-        // Réponse par défaut
-        return response()->json([
-            'reply' => "Désolé, je n'ai pas compris. 😅 Tapez **aide** pour voir mes commandes !",
-            'suggestions' => ['Aide']
+        $validated = $request->validate([
+            'message' => 'required|string|max:2000',
         ]);
+
+        $user = Auth::user();
+
+        try {
+            $reply = $this->generateReply($validated['message'], $user);
+
+            return response()->json([
+                'success' => true,
+                'message' => $reply,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Chatbot error', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Désolé, une erreur est survenue. Veuillez réessayer.",
+            ]);
+        }
     }
 
-    // ==================== GESTION ÉTUDIANT ====================
-    private function handleStudentMessage($message, $user)
+    private function generateReply(string $message, User $user): string
     {
-        if ($this->containsKeywords($message, ['rechercher', 'chercher', 'trouver', 'livre'])) {
+        $lower = mb_strtolower($message);
+
+        // Salutations
+        if ($this->isGreeting($lower)) {
+            return $this->greet($user);
+        }
+
+        // Remerciements
+        if ($this->isThanks($lower)) {
+            return "Avec plaisir ! N'hésitez pas si vous avez d'autres questions. 😊";
+        }
+
+        // Au revoir
+        if ($this->isGoodbye($lower)) {
+            return "Au revoir ! Bonne journée ! 😊";
+        }
+
+        // Essayer OpenAI d'abord
+        $apiKey = env('OPENAI_API_KEY');
+        
+        if ($apiKey && strlen($apiKey) > 40 && str_starts_with($apiKey, 'sk-')) {
+            try {
+                return $this->callOpenAI($message, $user);
+            } catch (\Exception $e) {
+                Log::warning('OpenAI failed, using fallback', ['error' => $e->getMessage()]);
+                // Continue vers le fallback local
+            }
+        }
+
+        // Fallback local
+        return $this->localResponse($message, $user);
+    }
+
+    private function callOpenAI(string $message, User $user): string
+    {
+        $systemPrompt = $this->getSystemPrompt($user);
+
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer ' . env('OPENAI_API_KEY'),
+            'Content-Type' => 'application/json',
+        ])
+        ->timeout(30)
+        ->post('https://api.openai.com/v1/chat/completions', [
+            'model' => 'gpt-3.5-turbo',
+            'messages' => [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $message],
+            ],
+            'max_tokens' => 1000,
+            'temperature' => 0.7,
+        ]);
+
+        if (!$response->successful()) {
+            throw new \Exception('OpenAI API error: ' . $response->status());
+        }
+
+        $content = $response->json('choices.0.message.content');
+        
+        if (!$content) {
+            throw new \Exception('No content in OpenAI response');
+        }
+
+        return trim($content);
+    }
+
+    private function getSystemPrompt(User $user): string
+    {
+        $role = $user->role;
+        $program = $user->program ?? 'non spécifié';
+
+        $prompt = "Tu es l'assistant IA d'ISIMG QRBooks, système de gestion de bibliothèque de l'ISIMG Gabès (Tunisie).\n\n";
+
+        $prompt .= "📚 INFORMATIONS SYSTÈME :\n";
+        $prompt .= "- Limite d'emprunt : 3 livres maximum par étudiant\n";
+        $prompt .= "- Durée d'emprunt : 14 jours\n";
+        $prompt .= "- Chaque livre possède un QR code unique scannable\n";
+        $prompt .= "- Système de notifications automatiques pour rappels et retards\n";
+        $prompt .= "- Les étudiants peuvent proposer de nouveaux livres\n";
+        $prompt .= "- Catalogue consultable par titre, auteur, catégorie\n\n";
+
+        switch ($role) {
+            case 'student':
+                $activeBorrows = Borrow::where('user_id', $user->id)->where('status', 'active')->count();
+                $overdueCount = Borrow::where('user_id', $user->id)
+                    ->where('status', 'active')
+                    ->where('due_date', '<', Carbon::now())
+                    ->count();
+                
+                $prompt .= "👤 UTILISATEUR : Étudiant - {$user->name}\n";
+                $prompt .= "Programme : {$program}\n";
+                $prompt .= "Emprunts actuels : {$activeBorrows}/3\n";
+                $prompt .= "Livres en retard : {$overdueCount}\n\n";
+                
+                $prompt .= "FONCTIONNALITÉS DISPONIBLES :\n";
+                $prompt .= "- 📚 Consulter le catalogue\n";
+                $prompt .= "- 📱 Scanner un QR code pour vérifier disponibilité\n";
+                $prompt .= "- 📖 Voir ses emprunts en cours\n";
+                $prompt .= "- 📝 Proposer un nouveau livre\n";
+                $prompt .= "- 🔔 Recevoir des notifications\n";
+                $prompt .= "- ⚙️ Gérer son profil et mot de passe\n";
+                break;
+
+            case 'librarian':
+                $totalBooks = Book::count();
+                $activeBorrows = Borrow::where('status', 'active')->count();
+                $pendingSuggestions = BookSuggestion::where('status', 'pending')->count();
+                
+                $prompt .= "👨‍💼 UTILISATEUR : Bibliothécaire - {$user->name}\n";
+                $prompt .= "Livres dans le système : {$totalBooks}\n";
+                $prompt .= "Emprunts actifs : {$activeBorrows}\n";
+                $prompt .= "Propositions en attente : {$pendingSuggestions}\n\n";
+                
+                $prompt .= "FONCTIONNALITÉS DISPONIBLES :\n";
+                $prompt .= "- 📚 Ajouter/modifier/supprimer des livres\n";
+                $prompt .= "- 🖨️ Générer et imprimer des QR codes\n";
+                $prompt .= "- 📖 Enregistrer emprunts et retours\n";
+                $prompt .= "- 👥 Consulter profils étudiants\n";
+                $prompt .= "- 📝 Valider/rejeter propositions étudiants\n";
+                $prompt .= "- 📊 Voir statistiques bibliothèque\n";
+                break;
+
+            case 'admin':
+                $totalUsers = User::count();
+                $totalBooks = Book::count();
+                $overdueCount = Borrow::where('status', 'active')
+                    ->where('due_date', '<', Carbon::now())
+                    ->count();
+                
+                $prompt .= "👑 UTILISATEUR : Administrateur - {$user->name}\n";
+                $prompt .= "Total utilisateurs : {$totalUsers}\n";
+                $prompt .= "Total livres : {$totalBooks}\n";
+                $prompt .= "Retards actuels : {$overdueCount}\n\n";
+                
+                $prompt .= "FONCTIONNALITÉS DISPONIBLES :\n";
+                $prompt .= "- 👥 Gérer utilisateurs (étudiants, bibliothécaires)\n";
+                $prompt .= "- 📊 Statistiques globales du système\n";
+                $prompt .= "- ⚙️ Configuration paramètres système\n";
+                $prompt .= "- 🔄 Supervision des retards\n";
+                break;
+        }
+
+        $prompt .= "\n💡 TES CAPACITÉS :\n";
+        $prompt .= "- Réponds à TOUTES les questions (bibliothèque, informatique, général)\n";
+        $prompt .= "- Explique les fonctionnalités du système\n";
+        $prompt .= "- Guide l'utilisateur étape par étape\n";
+        $prompt .= "- Parle en français, de manière amicale et professionnelle\n";
+        $prompt .= "- Utilise des emojis appropriés\n";
+        $prompt .= "- Sois précis, utile et pédagogue\n\n";
+
+        $prompt .= "⚠️ IMPORTANT : Base-toi sur les données ci-dessus pour répondre aux questions sur le système.";
+
+        return $prompt;
+    }
+
+    private function localResponse(string $message, User $user): string
+    {
+        $lower = mb_strtolower($message);
+        $role = $user->role;
+
+        // Recherche de livres
+        if (preg_match('/\b(cherche|trouve|recherche|livre|python|sql|réseau|programmation)\b/', $lower)) {
             return $this->searchBooks($message);
         }
 
-        if ($this->containsKeywords($message, ['mes emprunts', 'emprunts', 'livres empruntés'])) {
-            return $this->getUserBorrows($user);
+        // Mes emprunts
+        if (preg_match('/\b(mes emprunts|emprunts en cours|mes livres)\b/', $lower)) {
+            return $this->myBorrows($user);
         }
 
-        if ($this->containsKeywords($message, ['retard', 'en retard'])) {
-            return $this->checkOverdue($user);
+        // Retards
+        if (preg_match('/\b(retard|en retard)\b/', $lower)) {
+            return $this->overdueInfo($role, $user);
         }
 
-        if ($this->containsKeywords($message, ['proposer', 'suggérer', 'nouveau livre'])) {
-            return response()->json([
-                'reply' => "💡 Pour proposer un livre, allez dans **Proposer un livre** dans le menu !",
-                'suggestions' => ['Rechercher un livre', 'Mes emprunts']
-            ]);
+        // Statistiques
+        if (preg_match('/\b(statistiques|stats)\b/', $lower)) {
+            return $this->statsInfo();
         }
 
-        return response()->json([
-            'reply' => "Je n'ai pas compris. 😅 Tapez **aide** pour voir ce que je peux faire !",
-            'suggestions' => ['Aide', 'Rechercher un livre', 'Mes emprunts']
-        ]);
+        // Aide
+        if (preg_match('/\b(aide|help|comment|fonction)\b/', $lower)) {
+            return $this->help($role);
+        }
+
+        // Réponse par défaut
+        return $this->defaultResponse($role);
     }
 
-    // ==================== GESTION BIBLIOTHÉCAIRE ====================
-    private function handleLibrarianMessage($message, $user)
+    // ===== Détection d'intentions =====
+
+    private function isGreeting(string $msg): bool
     {
-        if ($this->containsKeywords($message, ['statistiques', 'stats', 'chiffres'])) {
-            return $this->getLibrarianStats();
-        }
-
-        if ($this->containsKeywords($message, ['retards', 'retard', 'en retard', 'overdue'])) {
-            return $this->getOverdueBooks();
-        }
-
-        if ($this->containsKeywords($message, ['propositions', 'suggestions', 'demandes'])) {
-            return $this->getPendingSuggestions();
-        }
-
-        if ($this->containsKeywords($message, ['étudiant', 'chercher étudiant', 'étudiants'])) {
-            return response()->json([
-                'reply' => "🔍 Pour chercher un étudiant, allez dans **Gérer les Étudiants** !",
-                'suggestions' => ['Statistiques', 'Retards', 'Propositions']
-            ]);
-        }
-
-        if ($this->containsKeywords($message, ['livres', 'livre', 'catalogue'])) {
-            return response()->json([
-                'reply' => "📚 Pour gérer les livres, allez dans **Gérer les Livres** !\n\nVous pouvez ajouter, modifier ou supprimer des livres.",
-                'suggestions' => ['Statistiques', 'Retards']
-            ]);
-        }
-
-        return response()->json([
-            'reply' => "Je n'ai pas compris. 😅\n\nTapez **aide** pour voir mes commandes !",
-            'suggestions' => ['Aide', 'Statistiques', 'Retards']
-        ]);
+        return preg_match('/^(bonjour|bonsoir|salut|hello|hi|salam|bjr|bsr|hey)\b/', $msg) === 1;
     }
 
-    // ==================== GESTION ADMIN ====================
-    private function handleAdminMessage($message, $user)
+    private function isThanks(string $msg): bool
     {
-        if ($this->containsKeywords($message, ['statistiques', 'stats', 'dashboard'])) {
-            return $this->getAdminStats();
-        }
-
-        if ($this->containsKeywords($message, ['bibliothécaires', 'librarians'])) {
-            return $this->getLibrariansInfo();
-        }
-
-        if ($this->containsKeywords($message, ['paramètres', 'settings', 'configuration'])) {
-            return response()->json([
-                'reply' => "⚙️ Pour modifier les paramètres, allez dans **Paramètres** !",
-                'suggestions' => ['Statistiques', 'Bibliothécaires']
-            ]);
-        }
-
-        return response()->json([
-            'reply' => "Je n'ai pas compris. Tapez **aide** pour voir mes commandes !",
-            'suggestions' => ['Aide', 'Statistiques', 'Bibliothécaires']
-        ]);
+        return preg_match('/\b(merci|thanks|parfait)\b/', $msg) === 1;
     }
 
-    // ==================== FONCTIONS COMMUNES ====================
-    private function containsKeywords($message, $keywords)
+    private function isGoodbye(string $msg): bool
     {
-        foreach ($keywords as $keyword) {
-            if (strpos($message, $keyword) !== false) {
-                return true;
+        return preg_match('/\b(au revoir|bye|a plus|goodbye)\b/', $msg) === 1;
+    }
+
+    // ===== Réponses =====
+
+    private function greet(User $user): string
+    {
+        $hour = (int) Carbon::now()->format('H');
+        $greeting = $hour < 18 ? 'Bonjour' : 'Bonsoir';
+        
+        return "{$greeting} {$user->name} ! 😊\n\nJe suis votre assistant ISIMG QRBooks. Comment puis-je vous aider aujourd'hui ?\n\n💡 Vous pouvez me demander :\n- Chercher un livre\n- Voir vos emprunts\n- Consulter les statistiques\n- Aide sur les fonctionnalités";
+    }
+
+    private function help(string $role): string
+    {
+        $base = "Voici ce que je peux faire pour vous :\n\n";
+        
+        switch ($role) {
+            case 'student':
+                return $base . 
+                    "📚 Rechercher des livres dans le catalogue\n" .
+                    "📖 Consulter vos emprunts en cours\n" .
+                    "⏰ Vérifier vos retards éventuels\n" .
+                    "📱 Scanner un QR code\n" .
+                    "📝 Proposer un nouveau livre\n" .
+                    "📊 Voir les statistiques\n" .
+                    "🔒 Changer votre mot de passe\n\n" .
+                    "Posez-moi vos questions ! 😊";
+                    
+            case 'librarian':
+                return $base .
+                    "📚 Gérer le catalogue (ajouter, modifier, supprimer)\n" .
+                    "🖨️ Générer des QR codes\n" .
+                    "📖 Enregistrer emprunts et retours\n" .
+                    "👥 Consulter profils étudiants\n" .
+                    "📝 Valider/rejeter propositions\n" .
+                    "📊 Consulter statistiques\n" .
+                    "⏰ Gérer les retards";
+                    
+            case 'admin':
+                return $base .
+                    "👥 Gérer les utilisateurs\n" .
+                    "📊 Statistiques globales\n" .
+                    "⚙️ Paramètres système\n" .
+                    "🔄 Supervision des retards";
+                    
+            default:
+                return "Je suis l'assistant ISIMG QRBooks. Posez-moi vos questions !";
+        }
+    }
+
+    private function searchBooks(string $query): string
+    {
+        $terms = $this->extractTerms($query);
+        
+        if (empty($terms) || strlen($terms) < 2) {
+            return "🔍 Je peux chercher dans le catalogue.\n\nQuel livre, auteur ou catégorie vous intéresse ?\n\nExemples : 'Python', 'SQL', 'réseau', 'base de données'...";
+        }
+
+        try {
+            $books = Book::where(function ($q) use ($terms) {
+                    foreach (explode(' ', $terms) as $kw) {
+                        if (mb_strlen($kw) > 2) {
+                            $q->orWhere('title', 'like', "%{$kw}%")
+                              ->orWhere('author', 'like', "%{$kw}%")
+                              ->orWhere('category', 'like', "%{$kw}%");
+                        }
+                    }
+                })
+                ->orderBy('title')
+                ->limit(8)
+                ->get();
+
+            if ($books->isEmpty()) {
+                return "❌ Aucun livre trouvé pour \"{$terms}\".\n\nEssayez : programmation, Python, SQL, réseau, base de données...";
             }
+
+            $reply = "📚 Résultats pour \"{$terms}\" ({$books->count()}) :\n\n";
+            foreach ($books as $book) {
+                $status = $book->available > 0 
+                    ? "✅ Disponible ({$book->available})" 
+                    : "❌ Non disponible";
+                $reply .= "▸ {$book->title}\n";
+                $reply .= "  Auteur : {$book->author}\n";
+                $reply .= "  Catégorie : {$book->category}\n";
+                $reply .= "  Statut : {$status}\n\n";
+            }
+            return $reply;
+        } catch (\Exception $e) {
+            return "❌ Erreur lors de la recherche. Veuillez réessayer.";
         }
-        return false;
     }
 
-    private function greetUser($user)
+    private function extractTerms(string $msg): string
     {
-        $hour = Carbon::now()->hour;
-        $greeting = $hour < 12 ? 'Bonjour' : ($hour < 18 ? 'Bon après-midi' : 'Bonsoir');
+        $stopWords = ['je', 'veux', 'voudrais', 'cherche', 'recherche', 'trouver',
+            'un', 'une', 'des', 'de', 'du', 'le', 'la', 'les', 'livres', 'livre', 
+            'svp', 'stp', 'tous', 'tout', 'disponible'];
 
-        $roleText = [
-            'student' => '🎓 Étudiant',
-            'librarian' => '📚 Bibliothécaire',
-            'admin' => '👑 Administrateur'
+        $words = preg_split('/[^a-z0-9]+/', mb_strtolower($msg), -1, PREG_SPLIT_NO_EMPTY);
+        $words = array_filter($words, function ($w) use ($stopWords) {
+            return mb_strlen($w) >= 2 && !in_array($w, $stopWords);
+        });
+
+        return implode(' ', $words);
+    }
+
+    private function myBorrows(User $user): string
+    {
+        try {
+            $borrows = Borrow::with('book')
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->orderBy('due_date')
+                ->get();
+
+            if ($borrows->isEmpty()) {
+                return "📖 Vous n'avez aucun emprunt en cours.\n\nVous pouvez emprunter jusqu'à 3 livres pendant 14 jours.";
+            }
+
+            $reply = "📖 Vos emprunts en cours ({$borrows->count()}/3) :\n\n";
+            foreach ($borrows as $b) {
+                $dueDate = $b->due_date->format('d/m/Y');
+                $isOverdue = Carbon::now()->isAfter($b->due_date);
+                $daysLeft = Carbon::now()->diffInDays($b->due_date, false);
+                
+                if ($isOverdue) {
+                    $status = "⚠️ RETARD de " . abs($daysLeft) . " jour(s)";
+                } elseif ($daysLeft <= 2) {
+                    $status = "⏰ À rendre dans {$daysLeft} jour(s)";
+                } else {
+                    $status = "✅ À rendre le {$dueDate}";
+                }
+                
+                $reply .= "▸ {$b->book->title}\n";
+                $reply .= "  {$status}\n\n";
+            }
+            return $reply;
+        } catch (\Exception $e) {
+            return "❌ Erreur lors de la récupération de vos emprunts.";
+        }
+    }
+
+    private function overdueInfo(string $role, User $user): string
+    {
+        try {
+            if ($role === 'student') {
+                $overdue = Borrow::with('book')
+                    ->where('user_id', $user->id)
+                    ->where('status', 'active')
+                    ->where('due_date', '<', Carbon::now())
+                    ->get();
+
+                if ($overdue->isEmpty()) {
+                    return "✅ Excellent ! Vous n'avez aucun livre en retard. 🎉";
+                }
+
+                $reply = "⚠️ Vous avez {$overdue->count()} livre(s) en retard :\n\n";
+                foreach ($overdue as $b) {
+                    $days = Carbon::now()->diffInDays($b->due_date);
+                    $reply .= "▸ {$b->book->title}\n";
+                    $reply .= "  Retard : {$days} jour(s)\n\n";
+                }
+                return $reply . "Veuillez les retourner au plus vite pour éviter les pénalités.";
+            }
+
+            // Pour bibliothécaire/admin
+            $count = Borrow::where('status', 'active')
+                ->where('due_date', '<', Carbon::now())
+                ->count();
+
+            if ($count === 0) {
+                return "✅ Aucun retard actuellement.";
+            }
+
+            return "📋 Il y a actuellement {$count} emprunt(s) en retard.\n\nConsultez le dashboard pour plus de détails.";
+        } catch (\Exception $e) {
+            return "❌ Erreur lors de la vérification des retards.";
+        }
+    }
+
+    private function statsInfo(): string
+    {
+        try {
+            $totalBooks = Book::count();
+            $totalStudents = User::where('role', 'student')->count();
+            $activeBorrows = Borrow::where('status', 'active')->count();
+            $overdue = Borrow::where('status', 'active')
+                ->where('due_date', '<', Carbon::now())
+                ->count();
+
+            return "📊 Statistiques ISIMG QRBooks :\n\n" .
+                   "📚 Livres : {$totalBooks}\n" .
+                   "👥 Étudiants : {$totalStudents}\n" .
+                   "📖 Emprunts actifs : {$activeBorrows}\n" .
+                   "⚠️ Retards : {$overdue}";
+        } catch (\Exception $e) {
+            return "❌ Erreur lors du calcul des statistiques.";
+        }
+    }
+
+    private function defaultResponse(string $role): string
+    {
+        $responses = [
+            "Je suis l'assistant ISIMG QRBooks. 😊\n\nComment puis-je vous aider ?\n\n💡 Essayez :\n- 'cherche un livre sur Python'\n- 'mes emprunts'\n- 'statistiques'\n- 'aide'",
+            "Je suis là pour vous aider ! 😊\n\nQue voulez-vous savoir sur la bibliothèque ?",
+            "Posez-moi vos questions sur ISIMG QRBooks !\n\n📚 Livres | 📖 Emprunts | 📊 Stats | ❓ Aide"
         ];
 
-        $reply = "$greeting **{$user->name}** ! 👋\n\n";
-        $reply .= "Je suis votre assistant (" . $roleText[$user->role] . ").\n";
-        $reply .= "Comment puis-je vous aider ?";
-
-        $suggestions = $user->role === 'student' 
-            ? ['Rechercher un livre', 'Mes emprunts', 'Aide']
-            : ($user->role === 'librarian' 
-                ? ['Statistiques', 'Retards', 'Aide']
-                : ['Statistiques', 'Bibliothécaires', 'Aide']);
-
-        return response()->json([
-            'reply' => $reply,
-            'suggestions' => $suggestions
-        ]);
-    }
-
-    private function showHelp($user)
-    {
-        $role = $user->role;
-
-        if ($role === 'student') {
-            $reply = "🤖 **Commandes Étudiant :**\n\n";
-            $reply .= "🔍 Rechercher un livre\n";
-            $reply .= "📖 Mes emprunts\n";
-            $reply .= "⚠️ Vérifier les retards\n";
-            $reply .= "💡 Proposer un livre\n";
-            $suggestions = ['Rechercher un livre', 'Mes emprunts'];
-        } elseif ($role === 'librarian') {
-            $reply = "🤖 **Commandes Bibliothécaire :**\n\n";
-            $reply .= "📊 Statistiques\n";
-            $reply .= "⚠️ Voir les retards\n";
-            $reply .= "💡 Propositions en attente\n";
-            $reply .= "🔍 Chercher un étudiant\n";
-            $suggestions = ['Statistiques', 'Retards'];
-        } else {
-            $reply = "🤖 **Commandes Admin :**\n\n";
-            $reply .= "📊 Statistiques globales\n";
-            $reply .= "👥 Gérer les bibliothécaires\n";
-            $reply .= "⚙️ Paramètres système\n";
-            $suggestions = ['Statistiques', 'Bibliothécaires'];
-        }
-
-        return response()->json([
-            'reply' => $reply,
-            'suggestions' => $suggestions
-        ]);
-    }
-
-    // ==================== FONCTIONS ÉTUDIANT ====================
-    private function searchBooks($message)
-    {
-        $searchTerm = trim(str_replace(['rechercher', 'chercher', 'trouver', 'livre'], '', $message));
-
-        if (empty($searchTerm)) {
-            return response()->json([
-                'reply' => "📚 Quel livre cherchez-vous ?\n\nDonnez-moi un titre ou un auteur !",
-                'suggestions' => []
-            ]);
-        }
-
-        $books = Book::where('title', 'LIKE', "%$searchTerm%")
-            ->orWhere('author', 'LIKE', "%$searchTerm%")
-            ->limit(5)
-            ->get();
-
-        if ($books->isEmpty()) {
-            return response()->json([
-                'reply' => "Aucun livre trouvé pour \"**$searchTerm**\" 😔",
-                'suggestions' => ['Proposer ce livre']
-            ]);
-        }
-
-        $reply = "Résultats pour \"**$searchTerm**\" :\n\n";
-        foreach ($books as $book) {
-            $status = $book->available_copies > 0 ? '✅ Disponible' : '❌ Emprunté';
-            $reply .= "**{$book->title}**\n";
-            $reply .= "Auteur: {$book->author}\n";
-            $reply .= "Statut: $status\n\n";
-        }
-
-        return response()->json([
-            'reply' => $reply,
-            'suggestions' => ['Rechercher autre chose', 'Mes emprunts']
-        ]);
-    }
-
-    private function getUserBorrows($user)
-    {
-        $borrows = Borrow::where('user_id', $user->id)
-            ->where('status', 'active')
-            ->with('book')
-            ->get();
-
-        if ($borrows->isEmpty()) {
-            return response()->json([
-                'reply' => "Aucun livre emprunté actuellement. 📚",
-                'suggestions' => ['Rechercher un livre']
-            ]);
-        }
-
-        $reply = "📖 **Vos emprunts actuels :**\n\n";
-        foreach ($borrows as $borrow) {
-            $daysLeft = Carbon::now()->diffInDays($borrow->due_date, false);
-            $status = $daysLeft < 0 
-                ? "⚠️ Retard de " . abs($daysLeft) . " jour(s)" 
-                : "✅ À rendre dans $daysLeft jour(s)";
-            
-            $reply .= "**{$borrow->book->title}**\n";
-            $reply .= "Retour: " . $borrow->due_date->format('d/m/Y') . "\n";
-            $reply .= "$status\n\n";
-        }
-
-        return response()->json([
-            'reply' => $reply,
-            'suggestions' => ['Rechercher un livre']
-        ]);
-    }
-
-    private function checkOverdue($user)
-    {
-        $overdue = Borrow::where('user_id', $user->id)
-            ->where('status', 'active')
-            ->where('due_date', '<', Carbon::now())
-            ->count();
-
-        if ($overdue > 0) {
-            return response()->json([
-                'reply' => "⚠️ Vous avez **$overdue livre(s) en retard** !\n\nRetournez-les vite !",
-                'suggestions' => ['Mes emprunts']
-            ]);
-        }
-
-        return response()->json([
-            'reply' => "✅ Aucun retard ! Vous êtes à jour ! 🎉",
-            'suggestions' => ['Mes emprunts', 'Rechercher un livre']
-        ]);
-    }
-
-    // ==================== FONCTIONS BIBLIOTHÉCAIRE ====================
-    private function getLibrarianStats()
-    {
-        $totalBooks = Book::count();
-        $activeBorrows = Borrow::where('status', 'active')->count();
-        $overdue = Borrow::where('status', 'active')
-            ->where('due_date', '<', Carbon::now())
-            ->count();
-        $pending = BookSuggestion::where('status', 'pending')->count();
-
-        $reply = "📊 **Statistiques :**\n\n";
-        $reply .= "📚 Total livres: **$totalBooks**\n";
-        $reply .= "📖 Emprunts actifs: **$activeBorrows**\n";
-        $reply .= "⚠️ En retard: **$overdue**\n";
-        $reply .= "💡 Propositions: **$pending**\n";
-
-        return response()->json([
-            'reply' => $reply,
-            'suggestions' => ['Retards', 'Propositions']
-        ]);
-    }
-
-    private function getOverdueBooks()
-    {
-        $overdue = Borrow::where('status', 'active')
-            ->where('due_date', '<', Carbon::now())
-            ->count();
-
-        return response()->json([
-            'reply' => "⚠️ Il y a **$overdue livre(s) en retard** actuellement.\n\nConsultez la page Emprunts pour plus de détails.",
-            'suggestions' => ['Statistiques']
-        ]);
-    }
-
-    private function getPendingSuggestions()
-    {
-        $pending = BookSuggestion::where('status', 'pending')->count();
-
-        return response()->json([
-            'reply' => "💡 Vous avez **$pending proposition(s)** en attente.\n\nAllez dans Propositions pour les traiter !",
-            'suggestions' => ['Statistiques', 'Retards']
-        ]);
-    }
-
-    // ==================== FONCTIONS ADMIN ====================
-    private function getAdminStats()
-    {
-        $totalBooks = Book::count();
-        $totalStudents = User::where('role', 'student')->count();
-        $totalLibrarians = User::where('role', 'librarian')->count();
-        $activeBorrows = Borrow::where('status', 'active')->count();
-
-        $reply = "📊 **Statistiques Globales :**\n\n";
-        $reply .= "📚 Total livres: **$totalBooks**\n";
-        $reply .= "🎓 Étudiants: **$totalStudents**\n";
-        $reply .= "👥 Bibliothécaires: **$totalLibrarians**\n";
-        $reply .= "📖 Emprunts actifs: **$activeBorrows**\n";
-
-        return response()->json([
-            'reply' => $reply,
-            'suggestions' => ['Bibliothécaires']
-        ]);
-    }
-
-    private function getLibrariansInfo()
-    {
-        $totalLibrarians = User::where('role', 'librarian')->count();
-        $active = User::where('role', 'librarian')->where('is_active', true)->count();
-
-        $reply = "👥 **Bibliothécaires :**\n\n";
-        $reply .= "Total: **$totalLibrarians**\n";
-        $reply .= "Actifs: **$active**\n\n";
-        $reply .= "Allez dans Gérer Bibliothécaires pour plus de détails.";
-
-        return response()->json([
-            'reply' => $reply,
-            'suggestions' => ['Statistiques']
-        ]);
+        return $responses[array_rand($responses)];
     }
 }

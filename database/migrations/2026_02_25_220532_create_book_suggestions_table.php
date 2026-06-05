@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('isbn')->nullable();
             $table->string('category')->nullable();
             $table->text('description')->nullable();
-            $table->string('reason')->nullable(); // Pourquoi l'étudiant propose ce livre
+            $table->text('reason')->nullable(); // Pourquoi l'étudiant propose ce livre
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->text('admin_note')->nullable(); // Note du bibliothécaire
             $table->timestamp('processed_at')->nullable();

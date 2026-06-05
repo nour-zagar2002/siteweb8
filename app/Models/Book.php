@@ -34,8 +34,24 @@ class Book extends Model
         return $this->hasMany(Borrow::class)->where('status', 'active');
     }
 
+    public function favoritedBy()
+    {
+        return $this->belongsToMany(User::class, 'book_favorites')
+                    ->withTimestamps();
+    }
+
+    public function borrowRequests()
+    {
+        return $this->hasMany(BorrowRequest::class);
+    }
+
     public function isAvailable()
     {
         return $this->available > 0;
+    }
+
+    public function isFavoritedBy($userId)
+    {
+        return $this->favoritedBy()->where('user_id', $userId)->exists();
     }
 }

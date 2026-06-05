@@ -14,16 +14,19 @@ class BookSuggestion extends Model
         'title',
         'author',
         'isbn',
+        'publisher',
         'category',
         'description',
         'reason',
+        'justification',
         'status',
         'admin_note',
-        'processed_at'
+        'librarian_response',
+        'processed_at',
     ];
 
     protected $casts = [
-        'processed_at' => 'datetime'
+        'processed_at' => 'datetime',
     ];
 
     public function user()

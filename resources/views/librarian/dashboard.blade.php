@@ -88,7 +88,7 @@
     /* Cartes de statistiques modernes */
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 25px;
         margin-bottom: 30px;
     }
@@ -200,6 +200,10 @@
         border-radius: 10px;
         transition: all 0.3s ease;
         position: relative;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
     }
 
     .tab-btn.active {
@@ -323,6 +327,12 @@
         font-size: 14px;
     }
 
+    @media (max-width: 992px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
     @media (max-width: 768px) {
         .dashboard-header {
             flex-direction: column;
@@ -373,6 +383,10 @@
         <i class="fas fa-lightbulb"></i>
         Propositions
     </a>
+    <a href="{{ route('librarian.borrow-requests') }}" class="quick-btn" style="background: linear-gradient(135deg, #43A047, #66BB6A); color: white; box-shadow: 0 8px 20px rgba(67, 160, 71, 0.3);">
+        <i class="fas fa-paper-plane"></i>
+        Demandes
+    </a>
 </div>
         </div>
 
@@ -417,6 +431,14 @@
                 <div class="stat-value">{{ $stats['total_students'] }}</div>
                 <div class="stat-label">Étudiants</div>
             </div>
+
+            <div class="stat-card green">
+                <div class="stat-icon">
+                    <i class="fas fa-paper-plane"></i>
+                </div>
+                <div class="stat-value">{{ $stats['pending_borrow_requests'] }}</div>
+                <div class="stat-label">Demandes d'emprunt</div>
+            </div>
         </div>
 
         <!-- Onglets de navigation -->
@@ -425,15 +447,18 @@
                 <button class="tab-btn active" data-tab="activity">
                     <i class="fas fa-history"></i> Activité Récente
                 </button>
-                <button class="tab-btn" data-tab="books">
+                <a href="{{ route('librarian.books') }}" class="tab-btn">
                     <i class="fas fa-books"></i> Livres
-                </button>
-                <button class="tab-btn" data-tab="borrows">
+                </a>
+                <a href="{{ route('librarian.borrows') }}" class="tab-btn">
                     <i class="fas fa-hand-holding"></i> Emprunts
-                </button>
-                <button class="tab-btn" data-tab="students">
+                </a>
+                <a href="{{ route('librarian.borrow-requests') }}" class="tab-btn">
+                    <i class="fas fa-paper-plane"></i> Demandes
+                </a>
+                <a href="{{ route('librarian.students') }}" class="tab-btn">
                     <i class="fas fa-users"></i> Étudiants
-                </button>
+                </a>
             </div>
 
             <!-- Tab: Activity -->
@@ -469,47 +494,6 @@
                 @endif
             </div>
 
-            <!-- Tab: Books -->
-            <div class="tab-content" id="books">
-                <div class="section-title">
-                    <i class="fas fa-books"></i>
-                    Gestion des Livres
-                </div>
-                <div style="text-align: center; padding: 40px;">
-                    <a href="{{ route('librarian.books') }}" class="quick-btn quick-btn-primary" style="display: inline-flex;">
-                        <i class="fas fa-arrow-right"></i>
-                        Voir Tous les Livres
-                    </a>
-                </div>
-            </div>
-
-            <!-- Tab: Borrows -->
-            <div class="tab-content" id="borrows">
-                <div class="section-title">
-                    <i class="fas fa-hand-holding"></i>
-                    Gestion des Emprunts
-                </div>
-                <div style="text-align: center; padding: 40px;">
-                    <a href="{{ route('librarian.borrows') }}" class="quick-btn quick-btn-primary" style="display: inline-flex;">
-                        <i class="fas fa-arrow-right"></i>
-                        Voir Tous les Emprunts
-                    </a>
-                </div>
-            </div>
-
-            <!-- Tab: Students -->
-            <div class="tab-content" id="students">
-                <div class="section-title">
-                    <i class="fas fa-users"></i>
-                    Gestion des Étudiants
-                </div>
-                <div style="text-align: center; padding: 40px;">
-                    <a href="{{ route('librarian.students') }}" class="quick-btn quick-btn-primary" style="display: inline-flex;">
-                        <i class="fas fa-arrow-right"></i>
-                        Voir Tous les Étudiants
-                    </a>
-                </div>
-            </div>
         </div>
 
     </div>
@@ -519,7 +503,7 @@
 @section('scripts')
 <script>
     // Système d'onglets
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
         btn.addEventListener('click', function() {
             const targetTab = this.dataset.tab;
             

@@ -1,5 +1,6 @@
 @php
     use App\Models\BookSuggestion;
+    use App\Models\BorrowRequest;
     use App\Models\Borrow;
     use Carbon\Carbon;
 
@@ -14,7 +15,8 @@
         $dueTodayBooks = Borrow::where('status', 'active')
             ->whereDate('due_date', Carbon::today())
             ->count();
-        $totalNotifications = $pendingSuggestions + $overdueBooks + $dueTodayBooks;
+        $pendingBorrowRequests = BorrowRequest::where('status', 'pending')->count();
+        $totalNotifications = $pendingSuggestions + $overdueBooks + $dueTodayBooks + $pendingBorrowRequests;
     }
     // Pour l'admin
     else if(Auth::user()->role === 'admin') {
@@ -271,6 +273,20 @@
                             <div class="notif-text">
                                 <div class="notif-title">{{ $pendingSuggestions }} Proposition(s)</div>
                                 <div class="notif-desc">Livres proposés par les étudiants</div>
+                            </div>
+                        </div>
+                    </a>
+                @endif
+
+                @if(isset($pendingBorrowRequests) && $pendingBorrowRequests > 0)
+                    <a href="{{ route('librarian.borrow-requests') }}" class="notif-item">
+                        <div class="notif-item-content">
+                            <div class="notif-icon green">
+                                <i class="fas fa-paper-plane"></i>
+                            </div>
+                            <div class="notif-text">
+                                <div class="notif-title">{{ $pendingBorrowRequests }} Demande(s) d'emprunt</div>
+                                <div class="notif-desc">Demandes envoyées par les étudiants</div>
                             </div>
                         </div>
                     </a>

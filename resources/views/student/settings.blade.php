@@ -11,7 +11,7 @@
     }
 
     body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
+        background: var(--bg-primary);
     }
 
     .settings-page {
@@ -25,18 +25,19 @@
         gap: 8px;
         padding: 12px 20px;
         background: white;
-        color: #666;
+        color: var(--gray-text);
         border-radius: 12px;
         text-decoration: none;
         font-weight: 700;
         margin-bottom: 30px;
         transition: all 0.3s ease;
         box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        border: 1px solid var(--border-color);
     }
 
     .back-btn:hover {
         transform: translateX(-5px);
-        color: #43A047;
+        color: var(--primary-green);
     }
 
     .settings-container {
@@ -51,6 +52,7 @@
         margin-bottom: 30px;
         box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
         text-align: center;
+        border: 1px solid var(--border-color);
     }
 
     .page-icon {
@@ -281,9 +283,8 @@
                     </div>
                 @endif
 
-                <form action="{{ route('student.password.update') }}" method="POST">
+                <form action="{{ route('student.settings.password') }}" method="POST">
                     @csrf
-                    @method('PUT')
 
                     <div class="form-group">
                         <label class="form-label">

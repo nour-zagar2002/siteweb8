@@ -24,6 +24,7 @@ Route::middleware('guest')->group(function () {
     // Connexion
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+
 });
 
 // Déconnexion
@@ -53,6 +54,8 @@ Route::middleware(['auth'])->group(function () {
         
         // Gestion des emprunts
         Route::get('/borrows', [LibrarianController::class, 'borrows'])->name('borrows');
+        Route::get('/borrow-requests', [LibrarianController::class, 'borrowRequests'])->name('borrow-requests');
+        Route::post('/borrow-requests/{borrowRequest}/approve', [LibrarianController::class, 'approveBorrowRequest'])->name('borrow-requests.approve');
         Route::get('/scan', [LibrarianController::class, 'scanQR'])->name('scan');
         Route::post('/scan/process', [LibrarianController::class, 'processQR'])->name('scan.process');
         Route::post('/borrows/create', [LibrarianController::class, 'createBorrow'])->name('borrows.create');
@@ -80,11 +83,14 @@ Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')
     Route::get('/suggest-book', [StudentController::class, 'suggestBookForm'])->name('suggest-book');
     Route::post('/suggest-book', [StudentController::class, 'storeSuggestion'])->name('suggest-book.store');
     Route::get('/my-suggestions', [StudentController::class, 'mySuggestions'])->name('my-suggestions');
+    Route::get('/catalog', [StudentController::class, 'catalog'])->name('catalog');
     Route::get('/history', [StudentController::class, 'history'])->name('history');
     Route::get('/overdue', [StudentController::class, 'overdue'])->name('overdue'); // ← NOUVELLE ROUTE
     Route::get('/settings', [StudentController::class, 'settings'])->name('settings');
     Route::post('/settings/password', [StudentController::class, 'updatePassword'])->name('settings.password');
     Route::post('/mark-suggestions-read', [StudentController::class, 'markSuggestionsAsRead'])->name('mark-suggestions-read');
+    Route::post('/favorites/{book}', [StudentController::class, 'toggleFavorite'])->name('favorites.toggle');
+    Route::post('/borrow-requests/{book}', [StudentController::class, 'requestBorrow'])->name('borrow-requests.store');
 });
 
     // Routes Admin
@@ -103,11 +109,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Paramètres
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::put('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
-});
 
-// Route Chatbot (accessible à tous les utilisateurs connectés)
-Route::middleware(['auth'])->group(function () {
-    Route::post('/chatbot/message', [ChatbotController::class, 'processMessage'])->name('chatbot.message');
+    // Gestion des retards
+    Route::get('/retards', [AdminController::class, 'retards'])->name('retards');
 });
 
 });
@@ -118,3 +122,6 @@ Route::get('/contact', [PagesController::class, 'contact'])->name('contact');
 Route::post('/contact', [PagesController::class, 'sendContactMessage'])->name('contact.send');
 Route::get('/help', [PagesController::class, 'help'])->name('help');
 Route::get('/privacy', [PagesController::class, 'privacy'])->name('privacy');
+
+// Chatbot
+Route::post('/chatbot/chat', [ChatbotController::class, 'chat'])->middleware('auth')->name('chatbot.chat');

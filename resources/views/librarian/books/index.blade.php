@@ -141,6 +141,92 @@
         background: #1565C0;
     }
 
+    .books-content-layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 30px;
+        align-items: start;
+    }
+
+    .filters-sidebar {
+        background: white;
+        border-radius: 20px;
+        padding: 25px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        position: sticky;
+        top: 100px;
+    }
+
+    .filters-title {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 20px;
+        color: #1a1a1a;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .filter-group {
+        margin-bottom: 25px;
+    }
+
+    .filter-group:last-child {
+        margin-bottom: 0;
+    }
+
+    .filter-group-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #666;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .category-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .category-filter {
+        padding: 10px 15px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        background: #f5f5f5;
+        color: #1a1a1a;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .category-filter.active,
+    .category-filter:hover {
+        background: linear-gradient(135deg, #1E88E5, #43A047);
+        color: white;
+    }
+
+    .availability-filter {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        padding: 8px 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: #1a1a1a;
+    }
+
+    .availability-filter input {
+        width: 18px;
+        height: 18px;
+        accent-color: #43A047;
+    }
+
     .books-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -319,6 +405,12 @@
             flex-direction: column;
             gap: 20px;
         }
+        .books-content-layout {
+            grid-template-columns: 1fr;
+        }
+        .filters-sidebar {
+            position: static;
+        }
         .books-grid {
             grid-template-columns: 1fr;
         }
@@ -353,6 +445,52 @@
     </div>
 </div>
 
+        <div class="books-content-layout">
+            <aside class="filters-sidebar">
+                <form action="{{ route('librarian.books') }}" method="GET" id="filters-form">
+                    @if($search !== '')
+                        <input type="hidden" name="search" value="{{ $search }}">
+                    @endif
+
+                    <h3 class="filters-title">
+                        <i class="fas fa-filter" style="color: #1E88E5;"></i>
+                        Filtres
+                    </h3>
+
+                    <div class="filter-group">
+                        <h4 class="filter-group-title">Catégories</h4>
+                        <div class="category-list">
+                            <a href="{{ route('librarian.books', array_filter(['search' => $search, 'available' => $availableOnly ? 1 : null])) }}"
+                               class="category-filter {{ !$category ? 'active' : '' }}">
+                                <i class="fas fa-th"></i>
+                                Toutes
+                            </a>
+                            @foreach($categories as $cat)
+                                <a href="{{ route('librarian.books', array_filter(['category' => $cat, 'search' => $search, 'available' => $availableOnly ? 1 : null])) }}"
+                                   class="category-filter {{ $category == $cat ? 'active' : '' }}">
+                                    <i class="fas fa-tag"></i>
+                                    {{ $cat }}
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <h4 class="filter-group-title">Disponibilité</h4>
+                        @if($category)
+                            <input type="hidden" name="category" value="{{ $category }}">
+                        @endif
+                        <label class="availability-filter">
+                            <input type="checkbox" name="available" value="1"
+                                   {{ $availableOnly ? 'checked' : '' }}
+                                   onchange="this.form.submit()">
+                            <span>Livres disponibles seulement</span>
+                        </label>
+                    </div>
+                </form>
+            </aside>
+
+            <main>
         <div class="search-section">
             <form method="GET" action="{{ route('librarian.books') }}">
                 <div class="search-box">
@@ -365,6 +503,12 @@
     placeholder="Rechercher par titre, auteur, ISBN ou code QR..."
                             value="{{ request('search') }}"
                         >
+                        @if($category)
+                            <input type="hidden" name="category" value="{{ $category }}">
+                        @endif
+                        @if($availableOnly)
+                            <input type="hidden" name="available" value="1">
+                        @endif
                     </div>
                     <button type="submit" class="filter-btn">
                         <i class="fas fa-filter"></i>
@@ -433,13 +577,15 @@
             <div class="empty-state">
                 <i class="fas fa-book-open"></i>
                 <h3>Aucun livre trouvé</h3>
-                <p>Commencez par ajouter votre premier livre</p>
-                <a href="{{ route('librarian.books.create') }}" class="add-btn" style="display: inline-flex;">
-                    <i class="fas fa-plus"></i>
-                    Ajouter un Livre
-                </a>
+                <p>Essayez avec d'autres criteres de recherche</p>
             </div>
         @endif
+
+                <div style="margin-top: 35px;">
+                    {{ $books->links() }}
+                </div>
+            </main>
+        </div>
 
     </div>
 </div>

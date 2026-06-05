@@ -260,13 +260,12 @@
 
             <div class="faq-item">
                 <div class="faq-question" onclick="toggleFaq(this)">
-                    <h3>J'ai oublié mon mot de passe, que faire ?</h3>
+                    <h3>Comment changer mon mot de passe ?</h3>
                     <i class="fas fa-chevron-down"></i>
                 </div>
                 <div class="faq-answer">
                     Allez dans "Paramètres" > "Changer le mot de passe". Vous devrez entrer votre mot de passe actuel, 
-                    puis votre nouveau mot de passe. Si vous avez complètement oublié votre mot de passe, 
-                    contactez un bibliothécaire qui pourra le réinitialiser.
+                    puis votre nouveau mot de passe.
                 </div>
             </div>
         </div>

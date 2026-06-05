@@ -233,6 +233,54 @@
         box-shadow: 0 12px 30px rgba(142, 36, 170, 0.4);
     }
 
+    .result-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 20px;
+    }
+
+    .btn-request-borrow,
+    .btn-search-again {
+        width: 100%;
+        padding: 13px 16px;
+        border: none;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 0.25s ease;
+        text-decoration: none;
+    }
+
+    .btn-request-borrow {
+        background: linear-gradient(135deg, #1E88E5, #42A5F5);
+        color: white;
+        box-shadow: 0 8px 18px rgba(30, 136, 229, 0.25);
+    }
+
+    .btn-request-borrow:hover,
+    .btn-search-again:hover {
+        transform: translateY(-2px);
+    }
+
+    .btn-request-borrow:disabled {
+        background: #e0e0e0;
+        color: #888;
+        box-shadow: none;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .btn-search-again {
+        background: #f5f5f5;
+        color: #555;
+    }
+
     .result-container {
         background: white;
         border-radius: 20px;
@@ -359,6 +407,10 @@
         .scan-methods {
             grid-template-columns: 1fr;
         }
+
+        .result-actions {
+            grid-template-columns: 1fr;
+        }
     }
 </style>
 @endsection
@@ -444,9 +496,20 @@
 
                 <div class="book-details" id="bookDetails"></div>
 
-                <div class="info-message">
-                    <p><i class="fas fa-info-circle"></i> Pour emprunter ce livre, rendez-vous au bureau du bibliothécaire avec ce code QR.</p>
+                <div class="result-actions">
+                    <button type="button" class="btn-search-again" onclick="resetScanResult()">
+                        <i class="fas fa-search"></i>
+                        Rechercher un autre livre
+                    </button>
+                    <form id="borrowRequestForm" method="POST">
+                        @csrf
+                        <button type="submit" class="btn-request-borrow" id="borrowRequestButton">
+                            <i class="fas fa-paper-plane"></i>
+                            Demander l'emprunt
+                        </button>
+                    </form>
                 </div>
+
             </div>
 
         </div>
@@ -537,18 +600,24 @@
         const title = document.getElementById('resultTitle');
         const subtitle = document.getElementById('resultSubtitle');
         const details = document.getElementById('bookDetails');
+        const borrowForm = document.getElementById('borrowRequestForm');
+        const borrowButton = document.getElementById('borrowRequestButton');
 
         if (available) {
             icon.innerHTML = '<i class="fas fa-check"></i>';
             icon.classList.remove('unavailable');
             title.textContent = 'Livre Disponible';
             subtitle.textContent = book.title;
+            borrowButton.disabled = false;
         } else {
             icon.innerHTML = '<i class="fas fa-times"></i>';
             icon.classList.add('unavailable');
             title.textContent = 'Livre Non Disponible';
             subtitle.textContent = book.title;
+            borrowButton.disabled = true;
         }
+
+        borrowForm.action = `{{ url('/student/borrow-requests') }}/${book.id}`;
 
         details.innerHTML = `
             <div class="detail-row">
@@ -578,6 +647,12 @@
         `;
 
         container.classList.add('show');
+    }
+
+    function resetScanResult() {
+        document.getElementById('resultContainer').classList.remove('show');
+        document.getElementById('manualCode').value = '';
+        document.getElementById('manualCode').focus();
     }
 </script>
 @endsection

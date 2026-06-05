@@ -11,7 +11,7 @@
     }
 
     body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
+        background: var(--bg-primary);
     }
 
     .suggest-page {

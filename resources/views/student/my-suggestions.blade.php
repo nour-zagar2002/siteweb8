@@ -11,7 +11,7 @@
     }
 
     body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
+        background: var(--bg-primary);
     }
 
     .suggestions-page {
@@ -36,23 +36,24 @@
 
     .back-btn:hover {
         transform: translateX(-5px);
-        color: #8E24AA;
+        color: var(--primary-purple, #8E24AA);
     }
 
     .page-header {
-        background: white;
+        background: var(--card-bg);
         border-radius: 20px;
         padding: 30px 40px;
         margin-bottom: 30px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 10px 40px var(--shadow-color);
         text-align: center;
+        border: 1px solid var(--border-color);
     }
 
     .page-icon {
         width: 80px;
         height: 80px;
         margin: 0 auto 20px;
-        background: linear-gradient(135deg, #8E24AA, #AB47BC);
+        background: linear-gradient(135deg, var(--primary-purple, #8E24AA), #AB47BC);
         border-radius: 20px;
         display: flex;
         align-items: center;
@@ -65,7 +66,7 @@
     .page-header h1 {
         font-size: 32px;
         font-weight: 900;
-        background: linear-gradient(135deg, #8E24AA, #AB47BC);
+        background: linear-gradient(135deg, var(--primary-purple, #8E24AA), #AB47BC);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         margin-bottom: 10px;
@@ -100,125 +101,95 @@
         font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
+        border: 1px solid var(--border-color);
     }
 
     .status-pending {
-        background: #FFF3E0;
-        color: #F57C00;
+        background: rgba(255, 159, 28, 0.15);
+        color: #FF9800;
+        border-color: rgba(255, 159, 28, 0.3);
     }
 
     .status-approved {
-        background: #E8F5E9;
+        background: rgba(76, 175, 80, 0.15);
         color: #43A047;
+        border-color: rgba(76, 175, 80, 0.3);
     }
 
     .status-rejected {
-        background: #FFEBEE;
+        background: rgba(229, 57, 53, 0.15);
         color: #E53935;
+        border-color: rgba(229, 57, 53, 0.3);
     }
 
     .book-info h3 {
         font-size: 20px;
         font-weight: 800;
-        color: #1a1a1a;
+        color: var(--dark-text);
         margin-bottom: 10px;
         padding-right: 100px;
     }
 
-    .book-details {
-        margin-bottom: 15px;
-    }
-
-    .detail-item {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 8px;
-        font-size: 14px;
-    }
-
     .detail-label {
         font-weight: 700;
-        color: #666;
+        color: var(--gray-text);
         min-width: 80px;
     }
 
     .detail-value {
-        color: #1a1a1a;
+        color: var(--dark-text);
     }
 
     .reason-box {
-        background: #F3E5F5;
+        background: rgba(142, 36, 170, 0.1);
         padding: 15px;
         border-radius: 12px;
         margin-bottom: 15px;
+        border-left: 3px solid var(--primary-purple);
     }
 
     .reason-box h4 {
         font-size: 13px;
         font-weight: 700;
-        color: #8E24AA;
+        color: var(--primary-purple);
         margin-bottom: 8px;
         text-transform: uppercase;
     }
 
     .reason-box p {
         font-size: 14px;
-        color: #666;
+        color: var(--gray-text);
         line-height: 1.5;
         margin: 0;
     }
 
     .admin-note {
-        background: #E3F2FD;
+        background: rgba(30, 136, 229, 0.1);
         padding: 15px;
         border-radius: 12px;
         margin-bottom: 15px;
+        border-left: 3px solid var(--primary-blue);
     }
 
     .admin-note h4 {
         font-size: 13px;
         font-weight: 700;
-        color: #1E88E5;
+        color: var(--primary-blue);
         margin-bottom: 8px;
     }
 
     .admin-note p {
         font-size: 14px;
-        color: #666;
+        color: var(--gray-text);
         margin: 0;
     }
 
     .date-info {
         font-size: 12px;
-        color: #999;
+        color: var(--gray-text);
         text-align: center;
         padding-top: 15px;
-        border-top: 1px solid #f0f0f0;
-    }
-
-    .empty-state {
-        text-align: center;
-        padding: 80px 20px;
-        background: white;
-        border-radius: 20px;
-    }
-
-    .empty-state i {
-        font-size: 80px;
-        color: #ddd;
-        margin-bottom: 25px;
-    }
-
-    .empty-state h3 {
-        font-size: 24px;
-        font-weight: 800;
-        color: #666;
-        margin-bottom: 10px;
-    }
-
-    .empty-state p {
-        color: #999;
-        margin-bottom: 25px;
+        border-top: 1px solid var(--border-color);
     }
 
     .btn-suggest {
@@ -226,7 +197,7 @@
         align-items: center;
         gap: 10px;
         padding: 15px 30px;
-        background: linear-gradient(135deg, #8E24AA, #AB47BC);
+        background: linear-gradient(135deg, var(--primary-purple), #AB47BC);
         color: white;
         text-decoration: none;
         border-radius: 12px;
@@ -262,7 +233,7 @@
                 <i class="fas fa-lightbulb"></i>
             </div>
             <h1>Mes Propositions</h1>
-            <p style="color: #666; font-size: 15px;">Suivez l'état de vos suggestions de livres</p>
+            <p style="color: var(--gray-text); font-size: 15px;">Suivez l'état de vos suggestions de livres</p>
         </div>
 
         @if($suggestions->count() > 0)
@@ -326,10 +297,14 @@
             </div>
         @else
             <div class="empty-state">
-                <i class="fas fa-lightbulb"></i>
+                <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--primary-purple); margin-bottom: 20px;">
+                    <path d="M9 18h6"></path>
+                    <path d="M10 22h4"></path>
+                    <path d="M15.09 14.71c-1.52-1.52-3.99-1.52-5.51 0L6.5 19l2-2 3.09 3.09 7.59-7.59"></path>
+                </svg>
                 <h3>Aucune proposition</h3>
-                <p>Vous n'avez pas encore proposé de livre</p>
-                <a href="{{ route('student.suggest-book') }}" class="btn-suggest">
+                <p style="color: var(--gray-text);">Vous n'avez pas encore proposé de livre</p>
+                <a href="{{ route('student.suggest-book') }}" class="btn-suggest" style="margin-top: 20px; display: inline-flex;">
                     <i class="fas fa-plus"></i>
                     Proposer un Livre
                 </a>

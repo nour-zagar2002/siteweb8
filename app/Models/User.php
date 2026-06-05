@@ -47,4 +47,16 @@ class User extends Authenticatable
     {
         return $this->hasMany(BookSuggestion::class);
     }
+
+    // Relation : Un utilisateur peut avoir des livres en favoris
+    public function favorites()
+    {
+        return $this->belongsToMany(Book::class, 'book_favorites')
+                    ->withTimestamps();
+    }
+
+    public function borrowRequests()
+    {
+        return $this->hasMany(BorrowRequest::class);
+    }
 }

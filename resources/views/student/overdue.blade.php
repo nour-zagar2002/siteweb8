@@ -11,7 +11,7 @@
     }
 
     body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
+        background: var(--bg-primary);
     }
 
     .overdue-page {
@@ -36,23 +36,24 @@
 
     .back-btn:hover {
         transform: translateX(-5px);
-        color: #E53935;
+        color: var(--primary-red);
     }
 
     .page-header {
-        background: white;
+        background: var(--card-bg);
         border-radius: 20px;
         padding: 30px 40px;
         margin-bottom: 30px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 10px 40px var(--shadow-color);
         text-align: center;
+        border: 1px solid var(--border-color);
     }
 
     .page-icon {
         width: 80px;
         height: 80px;
         margin: 0 auto 20px;
-        background: linear-gradient(135deg, #E53935, #EF5350);
+        background: linear-gradient(135deg, var(--primary-red), #EF5350);
         border-radius: 20px;
         display: flex;
         align-items: center;
@@ -65,14 +66,14 @@
     .page-header h1 {
         font-size: 32px;
         font-weight: 900;
-        background: linear-gradient(135deg, #E53935, #EF5350);
+        background: linear-gradient(135deg, var(--primary-red), #EF5350);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         margin-bottom: 10px;
     }
 
     .page-header p {
-        color: #666;
+        color: var(--gray-text);
         font-size: 15px;
     }
 
@@ -86,7 +87,7 @@
         border-radius: 20px;
         padding: 25px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-        border-left: 5px solid #E53935;
+        border-left: 5px solid var(--primary-red);
         transition: all 0.3s ease;
         display: flex;
         gap: 20px;
@@ -96,6 +97,82 @@
     .overdue-card:hover {
         transform: translateY(-5px);
         box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        background: var(--light-gray);
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+    }
+
+    .detail-item:hover {
+        background: rgba(229, 57, 53, 0.1);
+    }
+
+    .warning-box {
+        background: rgba(229, 57, 53, 0.1);
+        border-left: 4px solid var(--primary-red);
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 30px;
+    }
+
+    .warning-box h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--primary-red);
+        margin-bottom: 10px;
+    }
+
+    .warning-box p {
+        color: var(--dark-text);
+        font-size: 14px;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    .overdue-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px var(--shadow-color);
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        background: var(--light-gray);
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+    }
+
+    .warning-box {
+        background: rgba(229, 57, 53, 0.1);
+        border-left: 4px solid var(--primary-red);
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 30px;
+        border: 1px solid rgba(229, 57, 53, 0.2);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        background: white;
+        border-radius: 20px;
+    }
+
+    .empty-state i {
+        font-size: 80px;
+        color: var(--primary-green);
+        margin-bottom: 25px;
     }
 
     .book-image {
@@ -155,14 +232,20 @@
         align-items: center;
         gap: 10px;
         padding: 10px 15px;
-        background: #FFEBEE;
+        background: var(--light-gray);
         border-radius: 10px;
+        border: 1px solid var(--border-color);
+        transition: background 0.2s;
+    }
+
+    .detail-item:hover {
+        background: rgba(229, 57, 53, 0.1);
     }
 
     .detail-icon {
         width: 35px;
         height: 35px;
-        background: linear-gradient(135deg, #E53935, #EF5350);
+        background: linear-gradient(135deg, var(--primary-red), #EF5350);
         border-radius: 8px;
         display: flex;
         align-items: center;
@@ -177,7 +260,7 @@
 
     .detail-label {
         font-size: 11px;
-        color: #999;
+        color: var(--gray-text);
         font-weight: 600;
         text-transform: uppercase;
     }
@@ -185,15 +268,27 @@
     .detail-value {
         font-size: 14px;
         font-weight: 700;
-        color: #E53935;
+        color: var(--primary-red);
     }
 
-    .warning-box {
-        background: #FFEBEE;
-        border-left: 4px solid #E53935;
-        padding: 20px;
-        border-radius: 12px;
-        margin-bottom: 30px;
+    .book-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--dark-text);
+        margin-bottom: 8px;
+    }
+
+    .book-author {
+        font-size: 14px;
+        color: var(--gray-text);
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .book-author i {
+        color: var(--primary-red);
     }
 
     .warning-box h3 {
@@ -202,12 +297,12 @@
         gap: 10px;
         font-size: 18px;
         font-weight: 800;
-        color: #E53935;
+        color: var(--primary-red);
         margin-bottom: 10px;
     }
 
     .warning-box p {
-        color: #C62828;
+        color: var(--dark-text);
         font-size: 14px;
         line-height: 1.6;
         margin: 0;
@@ -337,9 +432,12 @@
             </div>
         @else
             <div class="empty-state">
-                <i class="fas fa-check-circle"></i>
+                <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--primary-green); margin-bottom: 20px;">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
                 <h3>Aucun livre en retard !</h3>
-                <p>Bravo ! Vous êtes à jour avec tous vos emprunts. 🎉</p>
+                <p style="color: var(--gray-text);">Bravo ! Vous êtes à jour avec tous vos emprunts.</p>
             </div>
         @endif
 

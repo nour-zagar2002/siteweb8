@@ -11,7 +11,7 @@
     }
 
     body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
+        background: var(--bg-primary);
     }
 
     .dashboard {
@@ -25,6 +25,7 @@
         padding: 30px 40px;
         margin-bottom: 30px;
         box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        border: 1px solid var(--border-color);
     }
 
     .header-top {
@@ -132,6 +133,7 @@
         justify-content: center;
         gap: 8px;
         text-decoration: none;
+        position: relative;
     }
 
     .quick-btn-primary {
@@ -154,6 +156,35 @@
     .quick-btn-secondary:hover {
         transform: translateY(-3px);
         box-shadow: 0 12px 30px rgba(142, 36, 170, 0.4);
+    }
+
+    .quick-btn-suggestions {
+        background: linear-gradient(135deg, #FB8C00, #FFA726);
+        color: white;
+        box-shadow: 0 8px 20px rgba(251, 140, 0, 0.3);
+    }
+
+    .quick-btn-suggestions:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(251, 140, 0, 0.4);
+    }
+
+    .quick-btn .badge {
+        position: absolute;
+        top: -7px;
+        right: -7px;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #E53935;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 800;
+        box-shadow: 0 4px 12px rgba(229, 57, 53, 0.35);
     }
 
     .stats-grid {
@@ -381,20 +412,6 @@
                     <h1>👋 Bonjour, {{ Auth::user()->name }} !</h1>
                     <p>Bienvenue sur votre espace personnel</p>
                 </div>
-                
-                <div class="header-actions">
-                    <a href="{{ route('student.my-suggestions') }}" class="btn-settings" title="Mes propositions">
-                        <i class="fas fa-lightbulb"></i>
-                        <span>Mes propositions</span>
-                        @if($stats['pending_suggestions'] > 0)
-                            <span class="badge">{{ $stats['pending_suggestions'] }}</span>
-                        @endif
-                    </a>
-                    <a href="{{ route('student.settings') }}" class="btn-settings">
-                        <i class="fas fa-cog"></i>
-                        <span>Paramètres</span>
-                    </a>
-                </div>
             </div>
 
             <div class="quick-actions">
@@ -402,9 +419,20 @@
                     <i class="fas fa-qrcode"></i>
                     Scanner un Livre
                 </a>
+                <a href="{{ route('student.catalog') }}" class="quick-btn" style="background: linear-gradient(135deg, #43A047, #66BB6A); color: white; box-shadow: 0 8px 20px rgba(67, 160, 71, 0.3);">
+                    <i class="fas fa-book"></i>
+                    Catalogue
+                </a>
                 <a href="{{ route('student.suggest-book') }}" class="quick-btn quick-btn-secondary">
                     <i class="fas fa-lightbulb"></i>
                     Proposer un Livre
+                </a>
+                <a href="{{ route('student.my-suggestions') }}" class="quick-btn quick-btn-suggestions">
+                    <i class="fas fa-list-check"></i>
+                    Mes propositions
+                    @if($stats['pending_suggestions'] > 0)
+                        <span class="badge">{{ $stats['pending_suggestions'] }}</span>
+                    @endif
                 </a>
             </div>
         </div>

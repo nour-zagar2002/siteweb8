@@ -86,7 +86,7 @@
 
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        grid-template-columns: repeat(3, 1fr);
         gap: 25px;
         margin-bottom: 30px;
     }
@@ -316,11 +316,13 @@
                 <div class="stat-label">Total Emprunts</div>
             </div>
 
-            <div class="stat-card red">
-                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
-                <div class="stat-value">{{ $stats['overdue_borrows'] }}</div>
-                <div class="stat-label">En Retard</div>
-            </div>
+            <a href="{{ route('admin.retards') }}" style="text-decoration: none;">
+                <div class="stat-card red">
+                    <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="stat-value">{{ $stats['overdue_borrows'] }}</div>
+                    <div class="stat-label">En Retard</div>
+                </div>
+            </a>
         </div>
 
         <div class="charts-section">

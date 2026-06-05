@@ -128,6 +128,7 @@
         width: 100%;
         padding: 15px 20px;
         padding-left: 50px;
+        padding-right: 60px;
         background: var(--light-gray);
         border: 2px solid transparent;
         border-radius: 12px;
@@ -167,14 +168,33 @@
         right: 18px;
         top: 50%;
         transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        border: 0;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
         color: var(--gray-text);
         transition: color 0.3s ease;
         font-size: 16px;
+        z-index: 2;
     }
 
-    .password-toggle:hover {
+    .password-toggle:hover,
+    .password-toggle:focus {
         color: var(--primary-blue);
+        outline: none;
+    }
+
+    .password-toggle .password-icon-hide,
+    .password-toggle.is-visible .password-icon-show {
+        display: none;
+    }
+
+    .password-toggle.is-visible .password-icon-hide {
+        display: inline-flex;
     }
 
     .error-message {
@@ -189,7 +209,7 @@
 
     .form-options {
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-start;
         align-items: center;
         margin-bottom: 30px;
     }
@@ -213,18 +233,6 @@
         color: var(--gray-text);
         cursor: pointer;
         font-weight: 500;
-    }
-
-    .forgot-password {
-        font-size: 14px;
-        color: var(--primary-blue);
-        text-decoration: none;
-        font-weight: 600;
-        transition: color 0.3s ease;
-    }
-
-    .forgot-password:hover {
-        color: #42A5F5;
     }
 
     .submit-btn {
@@ -355,7 +363,19 @@
                             required
                         >
                         <i class="fas fa-lock input-icon"></i>
-                        <i class="fas fa-eye password-toggle" id="togglePassword"></i>
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            data-password-toggle="password"
+                            aria-label="Afficher le mot de passe"
+                        >
+                            <span class="password-icon-show">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </span>
+                            <span class="password-icon-hide">
+                                <i class="fas fa-eye-slash" aria-hidden="true"></i>
+                            </span>
+                        </button>
                     </div>
                     @error('password')
                         <div class="error-message">
@@ -370,9 +390,6 @@
                         <input type="checkbox" id="remember" name="remember">
                         <label for="remember">Se souvenir de moi</label>
                     </div>
-                    <a href="#" class="forgot-password">
-                        Mot de passe oublié ?
-                    </a>
                 </div>
 
                 <button type="submit" class="submit-btn">
@@ -394,14 +411,22 @@
 
 @section('scripts')
 <script>
-    const togglePassword = document.getElementById('togglePassword');
-    const password = document.getElementById('password');
+    document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+        const input = document.getElementById(toggle.dataset.passwordToggle);
 
-    togglePassword.addEventListener('click', function() {
-        const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
-        password.setAttribute('type', type);
-        this.classList.toggle('fa-eye');
-        this.classList.toggle('fa-eye-slash');
+        if (!input) {
+            return;
+        }
+
+        toggle.addEventListener('click', () => {
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            toggle.classList.toggle('is-visible', isHidden);
+            toggle.setAttribute(
+                'aria-label',
+                isHidden ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+            );
+        });
     });
 </script>
 @endsection

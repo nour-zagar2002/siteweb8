@@ -149,6 +149,7 @@
         width: 100%;
         padding: 15px 20px;
         padding-left: 50px;
+        padding-right: 60px;
         background: var(--light-gray);
         border: 2px solid transparent;
         border-radius: 12px;
@@ -188,14 +189,33 @@
         right: 18px;
         top: 50%;
         transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        border: 0;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
         color: var(--gray-text);
         transition: color 0.3s ease;
         font-size: 16px;
+        z-index: 2;
     }
 
-    .password-toggle:hover {
+    .password-toggle:hover,
+    .password-toggle:focus {
         color: var(--primary-red);
+        outline: none;
+    }
+
+    .password-toggle .password-icon-hide,
+    .password-toggle.is-visible .password-icon-show {
+        display: none;
+    }
+
+    .password-toggle.is-visible .password-icon-hide {
+        display: inline-flex;
     }
 
     .error-message {
@@ -363,7 +383,19 @@
                             required
                         >
                         <i class="fas fa-lock input-icon"></i>
-                        <i class="fas fa-eye password-toggle" id="togglePassword"></i>
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            data-password-toggle="password"
+                            aria-label="Afficher le mot de passe"
+                        >
+                            <span class="password-icon-show">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </span>
+                            <span class="password-icon-hide">
+                                <i class="fas fa-eye-slash" aria-hidden="true"></i>
+                            </span>
+                        </button>
                     </div>
                     @error('password')
                         <div class="error-message">
@@ -388,7 +420,19 @@
                             required
                         >
                         <i class="fas fa-lock input-icon"></i>
-                        <i class="fas fa-eye password-toggle" id="togglePasswordConfirm"></i>
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            data-password-toggle="password_confirmation"
+                            aria-label="Afficher la confirmation du mot de passe"
+                        >
+                            <span class="password-icon-show">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </span>
+                            <span class="password-icon-hide">
+                                <i class="fas fa-eye-slash" aria-hidden="true"></i>
+                            </span>
+                        </button>
                     </div>
                 </div>
 
@@ -411,41 +455,22 @@
 
 @section('scripts')
 <script>
-    const togglePassword = document.getElementById('togglePassword');
-    const password = document.getElementById('password');
-    const togglePasswordConfirm = document.getElementById('togglePasswordConfirm');
-    const passwordConfirm = document.getElementById('password_confirmation');
+    document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+        const input = document.getElementById(toggle.dataset.passwordToggle);
 
-    togglePassword.addEventListener('click', function() {
-        const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
-        password.setAttribute('type', type);
-        this.classList.toggle('fa-eye');
-        this.classList.toggle('fa-eye-slash');
-    });
-
-    togglePasswordConfirm.addEventListener('click', function() {
-        const type = passwordConfirm.getAttribute('type') === 'password' ? 'text' : 'password';
-        passwordConfirm.setAttribute('type', type);
-        this.classList.toggle('fa-eye');
-        this.classList.toggle('fa-eye-slash');
-    });
-
-    const form = document.getElementById('registerForm');
-    form.addEventListener('submit', function(e) {
-        const pwd = password.value;
-        const pwdConfirm = passwordConfirm.value;
-
-        if (pwd !== pwdConfirm) {
-            e.preventDefault();
-            alert('Les mots de passe ne correspondent pas !');
-            return false;
+        if (!input) {
+            return;
         }
 
-        if (pwd.length < 8) {
-            e.preventDefault();
-            alert('Le mot de passe doit contenir au moins 8 caractères !');
-            return false;
-        }
+        const showLabel = toggle.getAttribute('aria-label');
+        const hideLabel = showLabel.replace('Afficher', 'Masquer');
+
+        toggle.addEventListener('click', () => {
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            toggle.classList.toggle('is-visible', isHidden);
+            toggle.setAttribute('aria-label', isHidden ? hideLabel : showLabel);
+        });
     });
 </script>
 @endsection

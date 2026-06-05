@@ -153,4 +153,17 @@ class AdminController extends Controller
 
         return back()->with('success', 'Paramètres mis à jour avec succès !');
     }
+
+    // === GESTION DES RETARDS ===
+
+    public function retards()
+    {
+        $overdueBorrows = Borrow::with(['user', 'book'])
+            ->where('status', 'active')
+            ->where('due_date', '<', Carbon::now())
+            ->orderBy('due_date', 'asc')
+            ->paginate(20);
+
+        return view('admin.retards.index', compact('overdueBorrows'));
+    }
 }

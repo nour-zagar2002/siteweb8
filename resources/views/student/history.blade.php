@@ -11,7 +11,7 @@
     }
 
     body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
+        background: var(--bg-primary);
     }
 
     .history-page {
@@ -36,7 +36,21 @@
 
     .back-btn:hover {
         transform: translateX(-5px);
-        color: #1E88E5;
+        color: var(--primary-orange);
+    }
+
+    [data-theme="dark"] .back-btn:hover {
+        color: var(--primary-orange);
+    }
+
+    .page-header {
+        background: var(--card-bg);
+        border-radius: 20px;
+        padding: 30px 40px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 40px var(--shadow-color);
+        text-align: center;
+        border: 1px solid var(--border-color);
     }
 
     .page-header {
@@ -93,21 +107,21 @@
         text-align: left;
         font-weight: 700;
         font-size: 13px;
-        color: #666;
+        color: var(--gray-text);
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        border-bottom: 2px solid #e0e0e0;
+        border-bottom: 2px solid var(--border-color);
     }
 
     td {
         padding: 20px 15px;
-        border-bottom: 1px solid #f0f0f0;
+        border-bottom: 1px solid var(--border-color);
         font-size: 14px;
-        color: #1a1a1a;
+        color: var(--dark-text);
     }
 
     tr:hover {
-        background: #f8f9fa;
+        background: var(--light-gray);
     }
 
     .book-title {
@@ -171,6 +185,46 @@
     .empty-state {
         text-align: center;
         padding: 80px 20px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-state i, .empty-state svg {
+        font-size: 80px;
+        color: var(--primary-blue);
+        margin-bottom: 25px;
+    }
+
+    .empty-state h3 {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--dark-text);
+        margin-bottom: 10px;
+    }
+
+    .empty-state p {
+        color: var(--gray-text);
+        margin-bottom: 25px;
+    }
+
+    .btn-suggest {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 30px;
+        background: linear-gradient(135deg, var(--primary-blue), #42A5F5);
+        color: white;
+        text-decoration: none;
+        border-radius: 12px;
+        font-weight: 700;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 20px rgba(30, 136, 229, 0.3);
+    }
+
+    .btn-suggest:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(30, 136, 229, 0.4);
     }
 
     .empty-state i {
@@ -192,27 +246,27 @@
         }
     }
 </style>
-@endsection
+    @endsection
 
-@section('content')
-<div class="history-page">
-    <div class="container">
-        
-        <a href="{{ route('student.dashboard') }}" class="back-btn">
-            <i class="fas fa-arrow-left"></i>
-            Retour au Dashboard
-        </a>
+    @section('content')
+    <div class="history-page">
+        <div class="container">
+            
+            <a href="{{ route('student.dashboard') }}" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+                Retour au Dashboard
+            </a>
 
-        <div class="page-header">
-            <div class="page-icon">
-                <i class="fas fa-history"></i>
+            <div class="page-header">
+                <div class="page-icon">
+                    <i class="fas fa-history"></i>
+                </div>
+                <h1>Historique des Emprunts</h1>
+                <p style="color: var(--gray-text); font-size: 15px;">Tous vos emprunts passés et actuels</p>
             </div>
-            <h1>Historique des Emprunts</h1>
-            <p style="color: #666; font-size: 15px;">Tous vos emprunts passés et actuels</p>
-        </div>
 
-        <div class="history-table">
-            @if($borrows->count() > 0)
+            <div class="history-table" id="history-table">
+                @if($borrows->count() > 0)
                 <table>
                     <thead>
                         <tr>
@@ -283,13 +337,48 @@
                 </div>
             @else
                 <div class="empty-state">
-                    <i class="fas fa-inbox"></i>
+                    <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--primary-blue); margin-bottom: 20px;">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        <path d="M8 7h8"></path>
+                        <path d="M8 11h6"></path>
+                    </svg>
                     <h3>Aucun emprunt</h3>
-                    <p>Vous n'avez pas encore emprunté de livre</p>
+                    <p style="color: var(--gray-text);">Vous n'avez pas encore emprunté de livre</p>
+                    <a href="{{ route('student.catalog') }}" class="btn-suggest" style="margin-top: 20px; display: inline-flex;">
+                        <i class="fas fa-search"></i>
+                        Découvrir le Catalogue
+                    </a>
                 </div>
             @endif
-        </div>
 
+        </div>
+    </div>
+
+    {{-- Skeleton Loading --}}
+    <div class="history-table" id="skeleton-history" style="display: none;">
+        @for($i = 0; $i < 5; $i++)
+            <div style="padding: 20px 15px; border-bottom: 1px solid var(--border-color);">
+                <div style="display: flex; align-items: center; gap: 20px;">
+                    <div class="skeleton" style="width: 100px; height: 140px; border-radius: 12px; flex-shrink: 0;"></div>
+                    <div style="flex: 1;">
+                        <div class="skeleton skeleton-title" style="width: 60%; margin-bottom: 15px;"></div>
+                        <div class="skeleton skeleton-text" style="width: 40%;"></div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px;">
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton" style="height: 24px; width: 80px; border-radius: 20px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endfor
     </div>
 </div>
 @endsection
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // You can add JS here if needed
+});
+</script>
